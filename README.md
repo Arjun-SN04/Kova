@@ -1,14 +1,25 @@
-# NexChat
+# Kova
 
-**A real-time messenger built with React, Node.js, Socket.IO, MongoDB and Cloudinary.**
+**A real-time messaging and calling app: chats, groups, channels, WebRTC voice/video calls and an AI assistant, built on the MERN stack.**
 
-NexChat is a full-stack chat application with instant delivery, a built-in AI assistant, group chats and communities, voice and video calls, private contacts (added by username or QR code), live presence, typing indicators, read receipts, replies, emoji reactions, editing, forwarding, voice notes, camera capture, photo and file sharing, notes to self, profile photos, and dark/light themes. It is designed to feel like a native messenger in the browser while staying within free hosting tiers.
+![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB) ![Zustand](https://img.shields.io/badge/Zustand-443E38) ![Node.js](https://img.shields.io/badge/Node.js-339933?logo=nodedotjs&logoColor=white) ![Express](https://img.shields.io/badge/Express-000000?logo=express&logoColor=white) ![Socket.IO](https://img.shields.io/badge/Socket.IO-010101?logo=socketdotio&logoColor=white) ![WebRTC](https://img.shields.io/badge/WebRTC-333333?logo=webrtc&logoColor=white) ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?logo=mongodb&logoColor=white) ![Groq](https://img.shields.io/badge/Groq-F55036) ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white) ![Nginx](https://img.shields.io/badge/Nginx-009639?logo=nginx&logoColor=white)
 
-| Service | URL |
+Kova started as **NexChat** and grew into a full messenger: **40K+ lines of code, 220+ REST endpoints and 22 Mongoose models**. It supports one-to-one chats, groups, communities and channels with read receipts, typing indicators and live presence over Socket.IO, plus voice and video calls over WebRTC.
+
+| | |
 |---|---|
-| Frontend (Vercel) | https://kova-im.vercel.app |
-| Backend API (Oracle Cloud) | https://kova.137-23-46-155.sslip.io |
-| Repository | https://github.com/Arjun-SN04/NexChat |
+| **Live app** | https://kova-im.vercel.app |
+| **Backend API** | Docker + Nginx on Oracle Cloud |
+
+## Highlights
+
+- **Real-time messaging**: groups, channels, communities, replies, reactions, edits, forwarding, read receipts and presence over Socket.IO.
+- **Voice and video calls** over WebRTC, including **group calls for up to 8 people** and **screen sharing**.
+- **Nexa, an AI assistant on Groq** that picks the right tool for each request: scheduling messages, web search, reading images, Whisper transcription, text-to-speech and image generation.
+- **Encryption at rest**: message content is encrypted with **AES-256-GCM** before it is stored.
+- **Security**: JWT auth, rate limiting, Helmet, owner/role checks on every write.
+- **Installable PWA** with web push notifications.
+- **Deployment**: backend runs in **Docker behind Nginx on Oracle Cloud**; frontend on Vercel.
 
 ---
 
@@ -73,8 +84,8 @@ NexChat is a full-stack chat application with instant delivery, a built-in AI as
 - **Understanding the request** (`utils/router.js`): before answering, a small fast model (Groq `gpt-oss-20b`, about half a second) reads the message and the last few lines of the chat and picks what kind of request it is: *write* (new poem, song, shayari, story), *image*, *web* (find a song or video, YouTube links, news, prices, weather, scores, places), *message* (send, schedule, remind, poll, summarise a chat), *calendar*, *email*, *business*, *groups*, *account*, *help* or *chat*. Nexa then gets the tools and instructions for that kind of request: a web request is told to search first and answer with real links ("find the song Memories in yt" gives the official YouTube video), and only real requests for new poems or songs go to the poem writer (before, any message with "song" in it did). Clear search words ("find", "play", "lyrics of", "youtube", "price of", "trailer") always mean a web search. If the router can't be reached (network trouble, busy), clear search wording still means a web search, and the poem writer never takes "lyrics of…" / "the song above" requests unless you ask it to write. The keyword checks are the fallback when the router can't decide, and @Nexa in chats uses the same router. Tested on 27 varied requests: 26 routed right (the miss still worked).
 - **Lyrics and other things Nexa can't paste**: song lyrics are copyrighted, so Nexa never prints them, but it never just refuses either. It works out the exact song: Nexa's memory of the chat includes the YouTube video it showed (by its real title), so "the song above" means that video and not a similar title ("Paaro" isn't "Paro"). It searches for that exact title, and answers with links to the lyrics on proper sites (Genius, Musixmatch, JioSaavn, Spotify…), a line on what the song is about (only from the pages found, never guessed), and the artist, album and year. A lyric video for the song often comes up as the video card, which shows the lyrics while it plays. If a reply is still only "Sorry, I can't…", the server asks once more with instructions to help (search and give links). **Links in Nexa's answers are checked**: a link that came from the search is kept; one the model wrote itself points to the search result from the same site if there is one, or is kept only if the page really opens (a quick check); otherwise only its text stays. Pirate sites are never linked.
 - **Nexa keeps working when you leave the chat**: the question runs to the end on the server even if you open another chat, Settings or reload. The answer is pushed live (`nexaMessage`), the Nexa chat shows "thinking…" again when you come back (`busy` in `GET /api/ai/messages`, live `nexaBusy`), and changes Nexa made (new group, business switched on, profile) refresh the screen wherever you are (`utils/nexaRefresh.js`, called from the global socket listener).
-- **Nexa** is a built-in assistant pinned in the chat list (under "Message yourself"). Ask how to use NexChat, or anything else: writing a message, ideas, explanations, summaries.
-- Answers come as short bullet points (drafts to send come as a quote you can copy). Nexa never uses em or en dashes. The chat looks like any other NexChat conversation.
+- **Nexa** is a built-in assistant pinned in the chat list (under "Message yourself"). Ask how to use Kova, or anything else: writing a message, ideas, explanations, summaries.
+- Answers come as short bullet points (drafts to send come as a quote you can copy). Nexa never uses em or en dashes. The chat looks like any other Kova conversation.
 - **Poems, songs and shayari**: Nexa writes them through a separate path (`utils/creative.js`). It writes three drafts at once, built around one specific moment, with planned rhymes and short lines. A checker scores each one for missing rhymes, repeated end words, overused words and long lines, and an editor pass fixes those exact problems on the best draft (up to two rounds). It answers in the script you typed in (Roman Hindi stays Roman) and only writes original pieces, never existing lyrics. Other answers pick their own format: verses, paragraphs, bullets or a short sentence.
 - **Listen**: **Listen** under any Nexa answer, and in the ⋯ menu of any message with text or a transcript, reads it aloud with an expressive voice: Groq's Orpheus model (`utils/tts.js`, `POST /api/ai/speak`). A quick plan picks a female or male voice and a mood for each line (warm, tender, longing, cheerful…). The text is spoken in pieces under 200 characters that are joined with natural pauses, and recent audio is cached. Limit: 40 per person per hour. Hindi in Devanagari, or a server without Orpheus enabled, falls back to the device's own voices (`utils/speak.js`). Orpheus must be enabled once on the Groq account: open https://console.groq.com/playground?model=canopylabs%2Forpheus-v1-english and accept the terms.
 - **Pinned messages**: up to 10 per chat. Pinning an 11th unpins the oldest. A pin button with a count sits next to the call buttons in the chat header. It opens a compact bar (tap to jump through the pins), and the chevron expands it into a list of every pin, each with jump and unpin. It closes when you switch chats.
@@ -441,7 +452,7 @@ This section explains the approach behind each feature.
 - **Timeouts**: an unanswered call ends after 30 s (shown as "No answer" to the caller and "Missed call" to the callee). Ringtones are generated with the Web Audio API, so there are no sound files.
 
 ### Nexa (AI assistant)
-- **Flow**: the browser posts the question to `POST /ai/messages`. The server saves it, sends Groq a system prompt (who the user is, and a list of NexChat features and what it does *not* have, so it doesn't invent buttons) plus the last 20 messages, saves the reply, and returns both. Nothing goes from the browser to Groq directly.
+- **Flow**: the browser posts the question to `POST /ai/messages`. The server saves it, sends Groq a system prompt (who the user is, and a list of Kova features and what it does *not* have, so it doesn't invent buttons) plus the last 20 messages, saves the reply, and returns both. Nothing goes from the browser to Groq directly.
 - **Keys**: `GROQ_API_KEYS` holds several comma-separated keys. `utils/groq.js` spreads requests across them and moves to the next key when one is rate-limited (429), rejected or erroring, then tries the fallback model. If everything is busy, the user sees "Nexa is busy right now" and their question is put back in the box.
 - **App tools** (`utils/nexaApp.js`): the tools that run the app (`business_setup`, `business_settings`, `business_list`, `business_products`, `business_orders`, `business_bookings`, `business_team`, `business_broadcast`, `business_insights`, `business_info`, `manage_group`, `manage_community`, `manage_channel`, `update_profile`, `update_privacy`, `manage_contacts`, `chat_settings`, `post_status`) call the same route handlers as the app's screens through a small in-process `invoke()` (a stand-in for Express's req/res, with the user freshly loaded). Every validation, permission check and socket event therefore stays the same. People, groups, communities, channels and products can be named in plain words ("Priya", "@rahul", "goa trip"). To stay within Groq's free-tier request size, each group of tools (business, groups/communities/channels, account) is only sent when the question (or the previous message) is about it, and app requests get up to 8 tool rounds. Steps that need a yes return `needs_confirmation`; `confirmed: true` only counts when the user's latest message is a yes (`YES_RE` in `ai.controller.js`), and a yes to a "Shall I…?" question keeps the app tools for that reply.
 - **Tools (actions)**: Nexa uses Groq's tool calling. The server gives the model five tools (`send_message`, `schedule_message`, `list_scheduled_messages`, `cancel_scheduled_message`, `get_recent_messages`), a list of the user's contacts and groups with their ids, and the user's local time and time zone (sent by the browser). It runs up to 5 rounds: the model asks for a tool, the server runs it with the **user's own permissions** (contacts only, group members only, admins-only announcements), and sends back the result. Actions are saved on the answer and shown as cards. The model is told to ask a short question when the person or time is unclear, and never to claim success unless a tool returned ok.
@@ -910,7 +921,7 @@ The socket connects with `?userId=<id>`.
 ## Project structure
 
 ```
-NexChat/
+Kova/
 ├── service.sh                     # Start/stop backend + frontend in the background (logs in ./logs)
 ├── backend/
 │   ├── index.js                   # Express app, CORS, routes, MongoDB connection
@@ -990,8 +1001,8 @@ NexChat/
 
 ### 1. Clone and install
 ```bash
-git clone https://github.com/Arjun-SN04/NexChat.git
-cd NexChat
+git clone https://github.com/Arjun-SN04/Kova.git
+cd Kova
 cd backend && npm install
 cd ../frontend && npm install
 ```
@@ -1233,7 +1244,7 @@ Deploy from your machine with `./deploy.sh` (it needs the SSH key in `~/Download
 
 ## Author
 
-**Arjun** — [GitHub](https://github.com/Arjun-SN04)
+**Arjun S Nair** · [GitHub](https://github.com/Arjun-SN04) · [LinkedIn](https://linkedin.com/in/arjun-s-nair-dev)
 
 ## License
 
